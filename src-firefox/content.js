@@ -1,8 +1,8 @@
 /**
  * Created L/13/11/2023
- * Updated S/28/02/2026
+ * Updated V/20/11/2026
  *
- * Copyright 2023-2025 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
+ * Copyright 2023-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/webext-openfileeditor
  *
  * This program is free software, you can redistribute it or modify
@@ -16,18 +16,14 @@
  * GNU General Public License (GPL) for more details.
  */
 
-function logActionOpenFileEditor(type, text) {
-	console[type](text);
-	let status = document.getElementById('openfileeditorstatus');
-	if (status)
-		status.textContent = '(' + type + ') ' + text;
-}
-
 // handler for openfileeditor links for webpages
 // from webpage to content.js (here) to background.js
 function OpenFileEditor(ev) {
 
 	"use strict";
+	if (!ev.isTrusted)
+		return;
+
 	try {
 		let value, link = ev.target;
 		while (link.parentNode && (link.nodeName !== 'BODY') && !link.classList.contains('openfileeditor'))
@@ -99,64 +95,51 @@ function initOpenFileEditor(elems) {
 		observer.observe(document, { subtree: true, childList: true });
 	}
 
-	let nb = 0, sentry, btn, fln, lnb;
-	sentry = document.querySelectorAll('#blk_router div.traceback li.system-frame');
-	elems  = elems || document;
+	let nb = 0;
+	elems = elems || document;
 
-	if (sentry.length > 0) {
-		// sentry.io
-		sentry.forEach(function (elem) {
+	elems.querySelectorAll('a.openfileeditor, span.openfileeditor, button.openfileeditor').forEach(function (elem) {
 
-			fln = elem.querySelector('code.filename');
-			lnb = elem.querySelector('code.lineno');
+		if (elem.classList.contains('openfileeditorok'))
+			elem.removeEventListener('click', OpenFileEditor);
+		else
+			elem.classList.add('openfileeditorok');
 
-			if (fln && lnb) {
+		elem.addEventListener('click', OpenFileEditor);
 
-				fln = fln.textContent.trim();
-				lnb = lnb.textContent.trim();
+		if (elem.nodeName === 'A')
+			elem.onclick = function () { return false; };
+		else if (elem.nodeName === 'SPAN')
+			elem.setAttribute('style', 'cursor:pointer; text-decoration:underline;');
 
-				if ((fln.length > 2) && (fln[0] == '/')) {
-
-					btn = elem.querySelector('button.openfileeditor');
-					if (!btn) {
-						btn = document.createElement('button');
-						btn.setAttribute('type', 'button');
-						btn.setAttribute('class', 'openfileeditor openfileeditorok sentry');
-						btn.setAttribute('style', 'margin:0 5px; padding:0 2px; border-radius:4px; background-color:lime;');
-						btn.appendChild(document.createTextNode('open'));
-						elem.querySelector('code.lineno').parentNode.appendChild(btn);
-					}
-
-					btn.addEventListener('click', OpenFileEditor);
-					btn.setAttribute('data-file', fln);
-					btn.setAttribute('data-line', lnb);
-					nb++;
-				}
-			}
-		});
-	}
-	else {
-		// world
-		elems.querySelectorAll('a.openfileeditor, span.openfileeditor, button.openfileeditor').forEach(function (elem) {
-
-			if (elem.classList.contains('openfileeditorok'))
-				elem.removeEventListener('click', OpenFileEditor);
-			else
-				elem.classList.add('openfileeditorok');
-
-			elem.addEventListener('click', OpenFileEditor);
-
-			if (elem.nodeName === 'A')
-				elem.onclick = function () { return false; };
-			else if (elem.nodeName === 'SPAN')
-				elem.setAttribute('style', 'cursor:pointer; text-decoration:underline;');
-
-			nb++;
-		});
-	}
+		nb++;
+	});
 
 	logActionOpenFileEditor('info', 'OpenFileEditor: ' + nb + ' link(s)');
 }
 
-let delayOpenFileEditor;
-initOpenFileEditor(false);
+function logActionOpenFileEditor(type, text) {
+
+	"use strict";
+	console[type](text);
+
+	let status = document.getElementById('openfileeditorstatus');
+	if (status)
+		status.textContent = '(' + type + ') ' + text;
+}
+
+let delayOpenFileEditor, root = (typeof browser == 'object') ? browser : chrome;
+
+// only on the enabled websites
+root.storage.local.get('sites').then(function (data) {
+	// with a dot before, endsWith matches the domain and its subdomains
+	// .example.org and .xyz.example.org end with .example.org, but not .evilexample.org
+	let host = '.' + location.hostname;
+	for (let site of (data.sites || '').split('\n')) {
+		site = site.trim();
+		if ((site !== '') && host.endsWith('.' + site)) {
+			initOpenFileEditor(false);
+			break;
+		}
+	}
+});

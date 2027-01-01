@@ -2,7 +2,7 @@
  * Created L/13/11/2023
  * Updated L/28/07/2025
  *
- * Copyright 2023-2025 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
+ * Copyright 2023-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
  * https://github.com/luigifab/webext-openfileeditor
  *
  * This program is free software, you can redistribute it or modify
@@ -17,7 +17,7 @@
  */
 
 // @see https://github.com/mdn/webextensions-examples/tree/main/native-messaging
-// openfileeditor.sh is a bash script that open the real text editor
+// openfileeditor.sh is a bash script that opens the real text editor
 let root = (typeof browser == 'object') ? browser : chrome;
 
 // from webpage to content.js to background.js (here)

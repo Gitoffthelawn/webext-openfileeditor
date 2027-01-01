@@ -3,7 +3,7 @@ Stop russian war. **🇺🇦 Free Ukraine!**
 # openfileeditor
 
 Tired of copying and pasting the file path when an error occurs?\
-With this browser extension, clic on a link to open the file in your favourite text editor.
+With this browser extension, click on a link to open the file in your favourite text editor.
 
 This extension is intended/useful for web developers.
 
@@ -30,24 +30,24 @@ For **Opera**, install the bash script:
 - for macOS put them into: _~/Library/Application Support/Google/Chrome/NativeMessagingHosts/_ ([docs](https://dev.opera.com/extensions/message-passing/#native-messaging-host))
 
 Secondly:
-- Update the **path** of _openfileeditor.sh_ in _openfileeditor.json_ (it must exists)
+- Update the **path** of _openfileeditor.sh_ in _openfileeditor.json_ (it must exist)
 - Be sure that _openfileeditor.sh_ **is executable** (`chmod +x openfileeditor.sh`)
+- By default, the script only opens files under _/var/www/_, so update it if your websites are elsewhere
 - By default, the script will try to run **geany** for text files, and if it's not available, it will run **xdg-open**, so feel free to update it with your favourite text editor
 
 Thirdly, install the extension:
 - [Firefox](https://addons.mozilla.org/firefox/addon/openfileeditor/)
+- Then, in the extension **options**, add your websites, one per line
 
 ## Extension upgrade
 
 It's automatic with your browser.
 
-But it's not the case for _openfileeditor.sh_ and _openfileeditor.json_, follow again the installation for them.
+But it's not the case for _openfileeditor.sh_ and _openfileeditor.json_, follow the installation again for them.
 
 ## Website update
 
 You must update your error page, read [demo](https://luigifab.github.io/webext-openfileeditor/index.html) examples.
-
-It's also working with _xyz.sentry.io_ stack traces.
 
 ## Usage
 
@@ -58,7 +58,7 @@ There are logs in your browser console (`OpenFileEditor: ...`) and in your tmp d
 
 ## Copyright
 
-Current version: 1.1.0 (03/03/2026)
+Current version: 1.2.0 (01/01/2027)
 
 This program is provided under the terms of the **GNU GPLv2+** license.\
-If you like, take some of your time to improve some translations, go to https://bit.ly/2HyCCEc.
+If you like, take some of your time to improve the translations, go to https://bit.ly/2HyCCEc.

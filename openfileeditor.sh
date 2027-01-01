@@ -1,8 +1,8 @@
 #!/bin/bash
 # Created L/13/11/2023
-# Updated L/14/04/2025
+# Updated V/20/11/2026
 #
-# Copyright 2023-2025 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
+# Copyright 2023-2027 | Fabrice Creuzot (luigifab) <code~luigifab~fr>
 # https://github.com/luigifab/webext-openfileeditor
 #
 # This program is free software, you can redistribute it or modify
@@ -15,84 +15,88 @@
 # merchantability or fitness for a particular purpose. See the
 # GNU General Public License (GPL) for more details.
 
-# created with help of ChatGPT
+# made with the help of ChatGPT and fixed by Claude Opus 5.5
 # wait: !/var/www/a.b| or !/var/www/a.b:2|  if found, run geany or xdg-open
-#while true; do
 
-	data=""
-	while IFS= read -n 1 -r input; do
-		if [ "$input" = "|" ]; then
-			break
-		fi
-		data="${data}${input}"
-	done
-	data=$(echo $data | cut -d'!' -f2-)
+data=""
+while IFS= read -n 1 -r input; do
+	if [ "$input" = "|" ]; then
+		break
+	fi
+	data="${data}${input}"
+done
+data="${data#*!}"
 
-	# /var/www/a.b = 12
-	if (( ${#data} >= 12 )); then
+# /var/www/a.b = 12
+if (( ${#data} >= 12 )); then
 
-		echo -e "$(date +%FT%T%:z) $data" >> /tmp/openfileeditor.txt
+	echo "$(date +%FT%T%:z) $data" >> /tmp/openfileeditor.txt
 
-		filename="$data"
-		filenumb=0
-		if [[ "$filename" == *":"* ]]; then
-			filenumb="${filename##*:}"
-			filename="${filename%:*}"
-		fi
+	# read file name and line number
+	filename="$data"
+	filenumb=0
+	if [[ "$filename" == *":"* ]]; then
+		filenumb="${filename##*:}"
+		filename="${filename%:*}"
+	fi
+	[[ "$filenumb" =~ ^[0-9]+$ ]] || filenumb=0
 
-		# if you need to search and replace
-		# for example, here, it replace:
-		#  /var/www/pouet/pouet/robots.txt
-		# by:
-		#  /var/www/test/robots.txt
-		#filename=$(echo "$filename" | sed 's/var\/www\/pouet\/pouet/var\/www\/test/')
+	# if you need to search and replace
+	# for example, here, it replaces:
+	#  filename=/var/www/pouet/pouet/robots.txt
+	# by:
+	#  filename=/var/www/test/robots.txt
+	#filename=$(echo "$filename" | sed 's/var\/www\/pouet\/pouet/var\/www\/test/')
 
-		# if you need to search and replace with *
-		# for example, here, it replace:
-		#  /var/www/cool/zzx/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
-		# by:
-		#  /var/www/cool/code/*/src/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
-		# then it update to:
-		#  /var/www/cool/code/maho-apijs/src/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
-		filename=$(echo "$filename" | sed 's/cool\/zzx\/app\/code\/community/cool\/code\/maho*\/src\/app\/code\/community/')
-		filename=$(echo "$filename" | sed 's/cool\/zzx\/app\/design/cool\/code\/maho*\/src\/app\/design/')
+	# if you need to search and replace with *
+	# for example, here, it replaces:
+	#  filename=/var/www/cool/zzx/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
+	# by:
+	#  filename=/var/www/cool/code/*/src/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
+	# then it updates to:
+	#  filename=/var/www/cool/code/maho-apijs/src/app/code/community/Luigifab/Apijs/Block/Adminhtml/Rewrite/Gallery.php
+	filename=$(echo "$filename" | sed 's/cool\/zzx\/app\/code\/community/cool\/code\/maho*\/src\/app\/code\/community/')
+	filename=$(echo "$filename" | sed 's/cool\/zzx\/app\/design/cool\/code\/maho*\/src\/app\/design/')
 
-		shopt -s nullglob
-		files=($filename)
-		if [ ${#files[@]} -gt 0 ]; then
-			filename="${files[0]}"
-		fi
-		echo -e "           update path to $filename" >> /tmp/openfileeditor.txt
+	# glob only, without splitting the path on spaces
+	shopt -s nullglob
+	IFS= files=($filename)
+	unset IFS
+	if [ ${#files[@]} -gt 0 ]; then
+		filename="${files[0]}"
+	fi
 
-		if [[ $filename =~ [[:alnum:]_]+\.[[:alnum:]]+ ]]; then
+	# only files under /var/www/, without ../
+	[[ "$filename" == /var/www/* && "$filename" != */../* ]] || filename="stop: outside /var/www/"
 
-			if [[ -f $filename ]]; then
+	echo "           update path to $filename" >> /tmp/openfileeditor.txt
 
-				echo -e "                open file $filename $filenumb" >> /tmp/openfileeditor.txt
-				mimetype=$(file --mime-type -b "$filename")
+	if [[ $filename =~ [[:alnum:]_]+\.[[:alnum:]]+ ]]; then
 
-				if [[ $mimetype == image/* ]]; then
-					# for image files
-					xdg-open "$filename" &
-				elif [[ $mimetype == text/* ]]; then
-					# for text files
-					if command -v geany &> /dev/null; then
-						if ((filenumb > 0)); then
-							geany "$filename" +"$filenumb" &
-						else
-							geany "$filename" &
-						fi
+		if [[ -f $filename ]]; then
+
+			echo "                open file $filename $filenumb" >> /tmp/openfileeditor.txt
+			mimetype=$(file --mime-type -b "$filename")
+
+			if [[ $mimetype == image/* ]]; then
+				# for image files
+				xdg-open "$filename" &
+			elif [[ $mimetype == text/* ]]; then
+				# for text files
+				if command -v geany &> /dev/null; then
+					if ((filenumb > 0)); then
+						geany "$filename" +"$filenumb" &
 					else
-						xdg-open "$filename" &
+						geany "$filename" &
 					fi
 				else
-					# for other files
 					xdg-open "$filename" &
 				fi
+			else
+				# for other files
+				xdg-open "$filename" &
 			fi
 		fi
 	fi
-#done
-
-printf "\x04\x00\x00\x00"
-printf "\"ok\""
+fi
+printf '\x04\x00\x00\x00"ok"'
